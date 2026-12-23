@@ -1,0 +1,61 @@
+name: Build Binaries
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Build Windows Host (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Build Windows Executable
+        run: cargo build --release --manifest-path rhost/Cargo.toml
+
+      - name: Upload .exe Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rhost-windows-exe
+          path: rhost/target/release/rhost.exe
+
+  build-android:
+    name: Build Android Client (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust & Android Target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Android NDK
+        uses: nsdbe/setup-ndk@v1
+        with:
+          ndk-version: r25c
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk
+
+      - name: Build APK
+        run: cargo apk build --release --manifest-path rclient/Cargo.toml
+
+      - name: Upload .apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rclient-android-apk
+          path: rclient/target/release/apk/rclient.apk
